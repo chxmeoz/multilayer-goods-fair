@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>다층망 Goods Fair — 가상 펀딩</title>
+<style>
+  :root{
+    --navy:#102a43; --teal:#148a82; --mint:#e8f5f3; --line:#dbe4ea;
+    --text:#1f2933; --muted:#66788a; --bg:#f6f8fa; --white:#fff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Arial,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text)}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px}
+  header{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-bottom:24px}
+  h1{margin:0;color:var(--navy);font-size:32px}
+  .subtitle{margin:8px 0 0;color:var(--muted)}
+  .budget-box{background:var(--navy);color:white;border-radius:14px;padding:14px 18px;min-width:230px}
+  .budget-box small{opacity:.8}
+  .budget-box strong{font-size:24px;display:block;margin-top:4px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 5px 18px rgba(16,42,67,.06)}
+  .visual{height:170px;background:linear-gradient(135deg,#dff3f0,#eef3f7);display:flex;align-items:center;justify-content:center;font-size:64px;position:relative}
+  .team{position:absolute;top:14px;left:14px;background:var(--navy);color:white;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:700}
+  .content{padding:18px}
+  .category{font-size:12px;color:var(--teal);font-weight:700;letter-spacing:.04em}
+  h2{margin:7px 0 5px;font-size:21px;color:var(--navy)}
+  .tagline{color:var(--muted);font-size:14px;min-height:40px}
+  .price{font-size:24px;font-weight:800;margin:14px 0 10px}
+  .bar{height:10px;background:#edf1f4;border-radius:99px;overflow:hidden}
+  .fill{height:100%;background:var(--teal);width:0%;transition:.35s}
+  .stats{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:7px}
+  .buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+  button{border:0;border-radius:10px;padding:11px 10px;font-weight:700;cursor:pointer}
+  .fund{background:var(--teal);color:white}
+  .detail{background:var(--mint);color:var(--teal)}
+  .fund:hover{filter:brightness(.95)}
+  .panel{margin-top:24px;background:white;border:1px solid var(--line);border-radius:18px;padding:20px}
+  .panel h3{margin:0 0 14px;color:var(--navy)}
+  .ranking{display:grid;gap:9px}
+  .rank-row{display:grid;grid-template-columns:40px 1fr 130px;align-items:center;background:#f7f9fb;border-radius:10px;padding:10px 12px}
+  .rank-num{font-weight:800;color:var(--teal)}
+  .rank-money{text-align:right;font-weight:800}
+  dialog{border:0;border-radius:18px;padding:0;max-width:460px;width:calc(100% - 36px);box-shadow:0 18px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(16,42,67,.5)}
+  .modal{padding:24px}
+  .modal h3{margin-top:0;color:var(--navy)}
+  .amounts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+  .amounts button{background:#f0f4f7;color:var(--navy);border:2px solid transparent}
+  .amounts button.selected{border-color:var(--teal);background:var(--mint)}
+  .modal-actions{display:flex;gap:9px;justify-content:flex-end}
+  .cancel{background:#eef2f5;color:var(--muted)}
+  .confirm{background:var(--teal);color:white}
+  .notice{font-size:13px;color:var(--muted);line-height:1.5}
+  @media(max-width:850px){.grid{grid-template-columns:1fr 1fr} header{align-items:stretch;flex-direction:column}}
+  @media(max-width:560px){.wrap{padding:18px}.grid{grid-template-columns:1fr}.rank-row{grid-template-columns:34px 1fr 100px}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>다층망 Goods Fair</h1>
+      <p class="subtitle">가상의 투자금으로 가장 구매하고 싶은 굿즈를 펀딩해 보세요.</p>
+    </div>
+    <div class="budget-box">
+      <small>나의 남은 투자금</small>
+      <strong id="remaining">100,000원</strong>
+    </div>
+  </header>
+
+  <main class="grid" id="projectGrid"></main>
+
+  <section class="panel">
+    <h3>실시간 펀딩 순위</h3>
+    <div class="ranking" id="ranking"></div>
+    <p class="notice">※ 이 프로토타입은 한 기기 안에서 결과를 저장합니다. 실제 행사에서 참가자 전체의 응답을 합산하려면 Notion Form 또는 Google Form과 연결해 운영하세요.</p>
+  </section>
+</div>
+
+<dialog id="fundDialog">
+  <div class="modal">
+    <h3 id="modalTitle">프로젝트 후원하기</h3>
+    <p class="notice">후원 금액을 선택하세요. 한 번 후원한 금액은 이 화면에서 되돌릴 수 없습니다.</p>
+    <div class="amounts">
+      <button data-amount="10000">10,000원</button>
+      <button data-amount="20000">20,000원</button>
+      <button data-amount="30000">30,000원</button>
+      <button data-amount="50000">50,000원</button>
+    </div>
+    <div class="modal-actions">
+      <button class="cancel" id="cancelBtn">취소</button>
+      <button class="confirm" id="confirmBtn">후원 확정</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const projects = [
+  {team:"1조", name:"Network Cup", category:"생활용품 · 텀블러", tagline:"보이지 않는 연결을 일상에서 경험하는 텀블러", price:19900, goal:300000, icon:"🥤"},
+  {team:"2조", name:"Link Note", category:"문구류 · 노트", tagline:"서로 다른 기록이 하나의 아이디어로 이어지는 노트", price:12900, goal:250000, icon:"📓"},
+  {team:"3조", name:"Connect Key", category:"패션잡화 · 키링", tagline:"각자의 조각이 모일 때 완성되는 모듈형 키링", price:8900, goal:200000, icon:"🔗"},
+  {team:"4조", name:"Mesh Light", category:"인테리어 · 무드등", tagline:"연결 수에 따라 빛의 패턴이 변하는 네트워크 조명", price:32900, goal:400000, icon:"💡"},
+  {team:"5조", name:"Together Cards", category:"게임 · 카드", tagline:"다른 관점을 연결하며 완성하는 협력형 카드게임", price:22900, goal:350000, icon:"🃏"},
+  {team:"6조", name:"Node Pouch", category:"패션잡화 · 파우치", tagline:"필요에 따라 결합하고 확장하는 모듈형 파우치", price:24900, goal:300000, icon:"👝"}
+];
+
+let state = JSON.parse(localStorage.getItem("goodsFairState") || "null")
+  || {remaining:100000, funded:Object.fromEntries(projects.map((_,i)=>[i,0]))};
+
+let selectedProject = null;
+let selectedAmount = null;
+
+const won = n => n.toLocaleString("ko-KR")+"원";
+
+function render(){
+  document.getElementById("remaining").textContent = won(state.remaining);
+  const grid = document.getElementById("projectGrid");
+  grid.innerHTML = projects.map((p,i)=>{
+    const funded = state.funded[i] || 0;
+    const rate = Math.min(100, Math.round(funded/p.goal*100));
+    return `
+      <article class="card">
+        <div class="visual"><span class="team">${p.team}</span>${p.icon}</div>
+        <div class="content">
+          <div class="category">${p.category}</div>
+          <h2>${p.name}</h2>
+          <div class="tagline">${p.tagline}</div>
+          <div class="price">${won(p.price)}</div>
+          <div class="bar"><div class="fill" style="width:${rate}%"></div></div>
+          <div class="stats"><span>${won(funded)} 펀딩</span><span>${rate}% 달성</span></div>
+          <div class="buttons">
+            <button class="fund" onclick="openFund(${i})">후원하기</button>
+            <button class="detail" onclick="alert('${p.tagline}\\n\\n목표 금액: ${won(p.goal)}\\n예상 판매가: ${won(p.price)}')">상세 보기</button>
+          </div>
+        </div>
+      </article>`;
+  }).join("");
+
+  const sorted = projects.map((p,i)=>({...p,i,total:state.funded[i]||0})).sort((a,b)=>b.total-a.total);
+  document.getElementById("ranking").innerHTML = sorted.map((p,idx)=>`
+    <div class="rank-row">
+      <div class="rank-num">${idx+1}</div>
+      <div><strong>${p.team} · ${p.name}</strong></div>
+      <div class="rank-money">${won(p.total)}</div>
+    </div>`).join("");
+  localStorage.setItem("goodsFairState", JSON.stringify(state));
+}
+
+function openFund(i){
+  selectedProject=i; selectedAmount=null;
+  document.getElementById("modalTitle").textContent = projects[i].name+" 후원하기";
+  document.querySelectorAll(".amounts button").forEach(b=>b.classList.remove("selected"));
+  document.getElementById("fundDialog").showModal();
+}
+
+document.querySelectorAll(".amounts button").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    selectedAmount=Number(btn.dataset.amount);
+    document.querySelectorAll(".amounts button").forEach(b=>b.classList.remove("selected"));
+    btn.classList.add("selected");
+  });
+});
+document.getElementById("cancelBtn").onclick=()=>document.getElementById("fundDialog").close();
+document.getElementById("confirmBtn").onclick=()=>{
+  if(!selectedAmount) return alert("후원 금액을 선택해 주세요.");
+  if(selectedAmount>state.remaining) return alert("남은 투자금이 부족합니다.");
+  state.remaining-=selectedAmount;
+  state.funded[selectedProject]=(state.funded[selectedProject]||0)+selectedAmount;
+  document.getElementById("fundDialog").close();
+  render();
+};
+render();
+</script>
+</body>
+</html>
